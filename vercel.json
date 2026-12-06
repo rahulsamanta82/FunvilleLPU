@@ -1,13 +1,15 @@
 {
   "version": 2,
-  "public": true,
   "cleanUrls": false,
   "trailingSlash": false,
   "headers": [
     {
       "source": "/assets/js/config.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, max-age=0" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
       ]
     }
   ]
