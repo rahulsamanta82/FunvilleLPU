@@ -1,305 +1,242 @@
-$(document).ready(function () {
-    const hero = $("#hero");
-    const obstacles = $(".obstacle");
-    const bush = $(".bush");
-    const floor = $(".floor");
-    const object = $(".object");
-    const finishLine = $("#finishLine");
-    let gameRunning = true;
-    let timerStarted = false;
-    let startTime, intervalId;
-    let highestScore = 0;
-    const scrollSpeed = 20; // Increased speed for scrolling
-    let isJumping = false;
-    let lastScrollTime = 0;
-    let isRunningRight = false;
-    let isRunningLeft = false;
-    let lastDirection = "idle-right"; // Start with idle-right
-    let touchStartX = 0;
-    let touchStartY = 0;
+(function () {
+  "use strict";
 
-    function setHeroState(state) {
-        hero.removeClass("idle-right idle-left running-right running-left");
-        hero.addClass(state);
+  var container = document.getElementById("gameContainer");
+  var world = document.getElementById("world");
+  var farLayer = document.getElementById("farLayer");
+  var hero = document.getElementById("hero");
+  var chronometer = document.getElementById("chronometer");
+  var highestScore = document.getElementById("highestScore");
+  var startScreen = document.getElementById("startScreen");
+  var overScreen = document.getElementById("overScreen");
+  var winScreen = document.getElementById("winScreen");
+  var finalTime = document.getElementById("finalTime");
+  var bestTime = document.getElementById("bestTime");
+
+  var RUN_SPEED = 330;
+  var MAX_OFFSET = 10000;
+  var WIN_OFFSET = 9580;
+  var BEST_KEY = "funville_shadow_run_best";
+
+  var state = {
+    started: false,
+    ended: false,
+    offset: 0,
+    boost: 0,
+    elapsed: 0,
+    startTime: 0,
+    jumping: false,
+    best: readBest(),
+    keys: { left: false, right: false }
+  };
+
+  function readBest() {
+    try {
+      var value = Number(localStorage.getItem(BEST_KEY));
+      return value > 0 ? value : 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function writeBest(value) {
+    try { localStorage.setItem(BEST_KEY, String(value)); } catch (error) { /* ignored */ }
+  }
+
+  function formatTime(ms) {
+    if (!ms || ms <= 0) return "--:--";
+    var total = Math.floor(ms / 1000);
+    var minutes = Math.floor(total / 60);
+    var seconds = total % 60;
+    return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+  }
+
+  function renderBest() {
+    highestScore.textContent = formatTime(state.best);
+    bestTime.textContent = formatTime(state.best);
+  }
+
+  function renderWorld() {
+    world.style.transform = "translate3d(" + -state.offset + "px,0,0)";
+    farLayer.style.transform = "translate3d(" + -state.offset * 0.45 + "px,0,0)";
+  }
+
+  function setRunningVisual(isRunning) {
+    if (isRunning && !state.jumping) hero.classList.add("running");
+    else hero.classList.remove("running");
+  }
+
+  function startGame() {
+    if (state.started && !state.ended) return;
+    if (state.ended) resetGame();
+    state.started = true;
+    state.startTime = Date.now() - state.elapsed;
+    startScreen.classList.add("hidden");
+  }
+
+  function jump() {
+    if (!state.started || state.ended || state.jumping) return;
+    state.jumping = true;
+    hero.classList.remove("running");
+    hero.classList.add("jump");
+    window.setTimeout(function () {
+      hero.classList.remove("jump");
+      state.jumping = false;
+      setRunningVisual(state.keys.left || state.keys.right);
+    }, 600);
+  }
+
+  function endGame(won) {
+    if (state.ended) return;
+    state.ended = true;
+    state.keys.left = false;
+    state.keys.right = false;
+    state.boost = 0;
+    setRunningVisual(false);
+    hero.classList.remove("jump");
+    state.jumping = false;
+
+    if (won) {
+      if (state.best === 0 || state.elapsed < state.best) {
+        state.best = state.elapsed;
+        writeBest(state.best);
+      }
+      finalTime.textContent = formatTime(state.elapsed);
+      renderBest();
+      winScreen.classList.remove("hidden");
+    } else {
+      overScreen.classList.remove("hidden");
+    }
+  }
+
+  function resetGame() {
+    state.started = false;
+    state.ended = false;
+    state.offset = 0;
+    state.boost = 0;
+    state.elapsed = 0;
+    state.jumping = false;
+    state.keys.left = false;
+    state.keys.right = false;
+    hero.classList.remove("running", "jump");
+    overScreen.classList.add("hidden");
+    winScreen.classList.add("hidden");
+    chronometer.textContent = "00:00";
+    renderWorld();
+  }
+
+  function hitTest() {
+    var heroRect = hero.getBoundingClientRect();
+    var h = {
+      left: heroRect.left + 8,
+      right: heroRect.right - 8,
+      top: heroRect.top + 5,
+      bottom: heroRect.bottom - 2
+    };
+
+    var obstacles = world.querySelectorAll(".obstacle, .bush");
+    for (var i = 0; i < obstacles.length; i++) {
+      var rect = obstacles[i].getBoundingClientRect();
+      if (rect.right < 0 || rect.left > window.innerWidth) continue;
+      if (
+        h.right > rect.left && h.left < rect.right &&
+        h.bottom > rect.top && h.top < rect.bottom
+      ) {
+        endGame(false);
+        return;
+      }
+    }
+  }
+
+  var previous = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - previous) / 1000, 0.05);
+    previous = now;
+
+    if (state.started && !state.ended) {
+      var direction = (state.keys.right ? 1 : 0) - (state.keys.left ? 1 : 0);
+      var movement = direction * RUN_SPEED + state.boost;
+      state.offset = Math.max(0, Math.min(MAX_OFFSET, state.offset + movement * dt));
+      state.boost *= Math.pow(0.02, dt);
+      renderWorld();
+
+      state.elapsed = Date.now() - state.startTime;
+      chronometer.textContent = formatTime(state.elapsed);
+
+      setRunningVisual(direction !== 0 || Math.abs(state.boost) > 20);
+      hitTest();
+      if (!state.ended && state.offset >= WIN_OFFSET) endGame(true);
     }
 
-    function handleIdleState() {
-        if (lastDirection === "running-right") {
-            setHeroState("idle-right");
-        } else if (lastDirection === "running-left") {
-            setHeroState("idle-left");
-        } else {
-            setHeroState("idle-right");
-        }
-    }
+    window.requestAnimationFrame(frame);
+  }
 
-    setHeroState("idle-right");
-
-    function startTimer() {
-        startTime = Date.now();
-        intervalId = setInterval(updateTimer, 100);
-    }
-
-    function updateTimer() {
-        const now = Date.now();
-        const elapsed = now - startTime;
-
-        const minutes = Math.floor(elapsed / (1000 * 60));
-        const seconds = Math.floor((elapsed % (1000 * 60)) / 1000);
-        const milliseconds = Math.floor((elapsed % 1000) / 100);
-
-        $("#chronometer, .chronometer").text(`${pad(minutes, 2)}:${pad(seconds, 2)}`);
-    }
-
-    function pad(number, length) {
-        return number.toString().padStart(length, "0");
-    }
-
-    // Handle scrolling for both mouse wheel and touch events
-    function handleScroll(scrollDirection) {
-        $(".start").fadeOut();
-
-        const now = Date.now();
-        if (!gameRunning || now - lastScrollTime < 16) return; // Limit to 60 fps
-        lastScrollTime = now;
-
-        if (!timerStarted) {
-            startTimer();
-            timerStarted = true;
-        }
-
-        if (scrollDirection < 0 && !isRunningRight) {
-            isRunningRight = true;
-            isRunningLeft = false;
-            lastDirection = "running-right";
-            setHeroState("running-right");
-        } else if (scrollDirection > 0 && !isRunningLeft) {
-            isRunningLeft = true;
-            isRunningRight = false;
-            lastDirection = "running-left";
-            setHeroState("running-left");
-        }
-
-        // Reset to idle state immediately when scrolling stops
-        clearTimeout(hero.data("scrollTimeout"));
-        hero.data(
-            "scrollTimeout",
-            setTimeout(() => {
-                isRunningRight = false;
-                isRunningLeft = false;
-                handleIdleState();
-            }, 200)
-        ); // Adjust the delay as needed
-
-        requestAnimationFrame(() => {
-            $(".obstacle, .bush, .floor, .object, #finishLine").each(function () {
-                const left = parseInt($(this).css("left"));
-                $(this).css("left", left - scrollDirection * scrollSpeed + "px");
-            });
-            checkWin();
-            checkHeroSilhouetteOverlap();
-        });
-    }
-
-    $(window).on("mousewheel DOMMouseScroll", function (e) {
-        const delta = e.originalEvent.wheelDelta || -e.originalEvent.detail;
-        const scrollDirection = delta < 0 ? 1 : -1;
-        handleScroll(scrollDirection);
+  document.getElementById("playBtn").addEventListener("click", startGame);
+  document.querySelectorAll(".restart").forEach(function (button) {
+    button.addEventListener("click", function () {
+      resetGame();
+      startGame();
     });
+  });
 
-    // Handle touch events for scrolling
-    $(document).on("touchstart", function (e) {
-        touchStartX = e.originalEvent.touches[0].pageX;
-        touchStartY = e.originalEvent.touches[0].pageY;
+  document.addEventListener("keydown", function (event) {
+    if (["ArrowRight", "ArrowLeft", "ArrowUp", "Space"].indexOf(event.code) !== -1) event.preventDefault();
+    if (event.code === "ArrowRight" || event.code === "KeyD") {
+      startGame();
+      state.keys.right = true;
+    } else if (event.code === "ArrowLeft" || event.code === "KeyA") {
+      startGame();
+      state.keys.left = true;
+    } else if (event.code === "ArrowUp" || event.code === "KeyW" || event.code === "Space") {
+      startGame();
+      jump();
+    }
+  });
+
+  document.addEventListener("keyup", function (event) {
+    if (event.code === "ArrowRight" || event.code === "KeyD") state.keys.right = false;
+    if (event.code === "ArrowLeft" || event.code === "KeyA") state.keys.left = false;
+  });
+
+  container.addEventListener("wheel", function (event) {
+    event.preventDefault();
+    startGame();
+    state.boost += event.deltaY > 0 ? 260 : -180;
+    state.boost = Math.max(-260, Math.min(420, state.boost));
+  }, { passive: false });
+
+  function bindHold(id, key, extra) {
+    var button = document.getElementById(id);
+    button.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      startGame();
+      state.keys[key] = true;
+      if (extra) extra();
     });
-
-    $(document).on("touchmove", function (e) {
-        const touchEndX = e.originalEvent.touches[0].pageX;
-        const touchEndY = e.originalEvent.touches[0].pageY;
-        const deltaX = touchEndX - touchStartX;
-        const deltaY = touchEndY - touchStartY;
-        
-        if (Math.abs(deltaX) > Math.abs(deltaY)) {
-            const scrollDirection = deltaX < 0 ? 1 : -1;
-            handleScroll(scrollDirection);
-        }
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
+      button.addEventListener(type, function () { state.keys[key] = false; });
     });
+  }
 
-    // Handle Arrow Up key and touch events for jumping
-    $(document).keydown(function (e) {
-        if (!gameRunning || isJumping) return;
+  bindHold("leftBtn", "left");
+  bindHold("rightBtn", "right");
 
-        if (e.key === "ArrowUp") {
-            handleJump();
-        }
-    });
+  var jumpButton = document.getElementById("jumpBtn");
+  jumpButton.addEventListener("pointerdown", function (event) {
+    event.preventDefault();
+    startGame();
+    jump();
+  });
 
-    $(document).on("touchstart", function (e) {
-        const touchEndY = e.originalEvent.touches[0].pageY;
-
-        if (touchStartY - touchEndY > 50) { // Swipe up detected
-            handleJump();
-        }
-    });
-
-    function handleJump() {
-        if (!gameRunning || isJumping) return;
-
-        isJumping = true;
-        hero.addClass("jump");
-        setTimeout(() => {
-            hero.removeClass("jump");
-            isJumping = false;
-        }, 500); // Duration of the jump
+  window.setInterval(function () {
+    if (!state.started || state.ended) return;
+    var bushes = world.querySelectorAll(".bush");
+    for (var i = 0; i < bushes.length; i++) {
+      bushes[i].classList.toggle("monster", Math.random() < 0.4);
     }
+  }, 1800);
 
-    function checkCollision() {
-        const tolerance = 10;
-        const heroPos = hero[0].getBoundingClientRect();
-
-        $(".obstacle").each(function () {
-            const obstaclePos = this.getBoundingClientRect();
-
-            if (
-                !(
-                    heroPos.right < obstaclePos.left + tolerance ||
-                    heroPos.left > obstaclePos.right - tolerance ||
-                    heroPos.bottom < obstaclePos.top ||
-                    heroPos.top > obstaclePos.bottom
-                )
-            ) {
-                gameOver();
-            }
-        });
-    }
-
-    setInterval(checkCollision, 100);
-
-    function checkWin() {
-        const heroPos = hero[0].getBoundingClientRect();
-        const finishPos = finishLine[0].getBoundingClientRect();
-
-        if (
-            !(
-                heroPos.right < finishPos.left ||
-                heroPos.left > finishPos.right ||
-                heroPos.bottom < finishPos.top ||
-                heroPos.top > finishPos.bottom
-            )
-        ) {
-            gameWin();
-        }
-    }
-
-    function gameOver() {
-        if (!gameRunning) return;
-        gameRunning = false;
-        clearInterval(intervalId);
-        $(".start").fadeOut();
-				$(".game-over").fadeIn();
-    }
-
-    function gameWin() {
-        if (!gameRunning) return;
-        gameRunning = false;
-        clearInterval(intervalId);
-        const now = Date.now();
-        const elapsed = now - startTime;
-        if (elapsed < highestScore || highestScore === 0) {
-            highestScore = elapsed;
-            const minutes = Math.floor(highestScore / (1000 * 60));
-            const seconds = Math.floor((highestScore % (1000 * 60)) / 1000);
-            const milliseconds = Math.floor((highestScore % 1000) / 10);
-            $("#highestScore, .highestScore").text(
-                `${pad(minutes, 2)}:${pad(seconds, 2)}`
-            );
-        }
-        $(".win").fadeIn();
-			$(".bestTime").fadeIn();
-			
-    }
-
-    $(".restartButton").click(function () {
-        resetGame();
-        $(".game-over, .win").fadeOut();
-    });
-
-    function resetGame() {
-        gameRunning = true;
-        timerStarted = false;
-        clearInterval(intervalId);
-        $("#chronometer, .chronometer").text("00:00");
-
-        // Reset hero position
-        hero.css("top", "calc(50% + 200px)");
-        hero.removeClass("invert");
-
-        // Reset obstacles, bush, floor, and finish line positions
-        $(".obstacle, .bush, .floor, .object, #finishLine").each(function () {
-            $(this).css("left", $(this).data("initialLeft"));
-        });
-    }
-
-    // Store initial positions
-    $(".obstacle, .bush, .floor, .object, #finishLine").each(function () {
-        $(this).data("initialLeft", $(this).css("left"));
-    });
-
-    // Loop through each .bush element
-    $(".bush").each(function (index) {
-        var $bush = $(this);
-
-        function toggleObstacle() {
-            $bush.toggleClass("obstacle monster");
-            setTimeout(
-                toggleObstacle,
-                $bush.hasClass("obstacle monster")
-                    ? getToggleTime(index, true)
-                    : getToggleTime(index, false)
-            );
-        }
-
-        toggleObstacle();
-    });
-
-    // Function to get the toggle time based on the index and class status
-    function getToggleTime(index, isObstacle) {
-        // Define the toggle times for each nth-child
-        var toggleTimes = [
-            [3000, 4000], // nth-child(1)
-            [4000, 5000], // nth-child(2)...
-            [5000, 6500],
-            [3500, 4000],
-            [6000, 7000]
-        ];
-
-        // Return the appropriate time based on the index and class status
-        return isObstacle ? toggleTimes[index][0] : toggleTimes[index][1];
-    }
-
-    function checkHeroSilhouetteOverlap() {
-        const heroPos = hero[0].getBoundingClientRect();
-        let heroInFrontOfEyes = false;
-
-        $(".silhouette").each(function () {
-            const bushPos = this.getBoundingClientRect();
-
-            if (
-                !(
-                    heroPos.right < bushPos.left ||
-                    heroPos.left > bushPos.right ||
-                    heroPos.bottom < bushPos.top ||
-                    heroPos.top > bushPos.bottom
-                )
-            ) {
-                heroInFrontOfEyes = true;
-            }
-        });
-
-        if (heroInFrontOfEyes) {
-            hero.addClass("invert");
-        } else {
-            hero.removeClass("invert");
-        }
-    }
-});
+  renderBest();
+  renderWorld();
+  window.requestAnimationFrame(frame);
+})();

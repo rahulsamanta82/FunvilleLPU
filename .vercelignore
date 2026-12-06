@@ -1,0 +1,13 @@
+# Do not deploy backend or local-only files to Vercel
+server/
+node_modules/
+**/node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+Documentation/
+Funville_Final_Year_Presentation.pptx
+serve.py
+.git/
+.vscode/

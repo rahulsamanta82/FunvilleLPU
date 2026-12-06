@@ -308,6 +308,10 @@ const makeGuestUsername = () => {
 // Routes
 // ---------------------------------------------------------------------------
 
+app.get('/', (req, res) => {
+    res.status(200).json({ status: 'ok', service: 'funville-api' });
+});
+
 app.get('/health', (req, res) => {
     const firestoreConnected = Boolean(getFirestore());
     res.status(200).json({

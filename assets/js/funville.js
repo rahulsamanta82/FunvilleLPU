@@ -6,7 +6,13 @@
  * game activity. The backend remains the source of truth for user data.
  */
 (function () {
-  const API_BASE = window.FUNVILLE_API_BASE || 'http://localhost:3000';
+  const API_BASE = (function () {
+    if (window.FUNVILLE_API_BASE) return String(window.FUNVILLE_API_BASE).replace(/\/+$/, '');
+    var host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') return 'http://localhost:3000';
+    // Production: set window.FUNVILLE_API_BASE in assets/js/config.js
+    return '';
+  })();
   const TOKEN_KEY = 'token';
   const USER_KEY = 'funville_user';
 

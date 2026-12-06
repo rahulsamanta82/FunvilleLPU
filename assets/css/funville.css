@@ -1493,6 +1493,221 @@ body[data-auth-page] .login__signup {
   }
 }
 
+/* --------------------------------------------------------------------------
+   Gaming platform backdrop: animated grid, aurora orbs and floating icons
+   -------------------------------------------------------------------------- */
+
+body {
+  background-color: #05070f;
+  background-image:
+    radial-gradient(1050px 640px at 8% -10%, rgba(255, 122, 69, 0.22), transparent 60%),
+    radial-gradient(920px 580px at 96% 0%, rgba(84, 160, 255, 0.16), transparent 60%),
+    radial-gradient(860px 720px at 50% 118%, rgba(126, 224, 195, 0.12), transparent 62%),
+    linear-gradient(180deg, #070b16 0%, #0a1020 45%, #060a13 100%);
+  background-attachment: fixed;
+}
+
+body:not([data-auth-page])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 54px 54px;
+  -webkit-mask-image: radial-gradient(ellipse 92% 72% at 50% 42%, #000 38%, transparent 100%);
+  mask-image: radial-gradient(ellipse 92% 72% at 50% 42%, #000 38%, transparent 100%);
+  opacity: 0.5;
+  animation: grid-drift 26s linear infinite;
+}
+
+main,
+.footer {
+  position: relative;
+  z-index: 1;
+}
+
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(72px);
+  opacity: 0.6;
+  will-change: transform;
+}
+
+.fx-orb-1 {
+  width: 44vmax;
+  height: 44vmax;
+  top: -16vmax;
+  left: -10vmax;
+  background: radial-gradient(circle, rgba(255, 122, 69, 0.5), transparent 66%);
+  animation: orb-drift 18s ease-in-out infinite alternate;
+}
+
+.fx-orb-2 {
+  width: 38vmax;
+  height: 38vmax;
+  top: 32%;
+  right: -14vmax;
+  background: radial-gradient(circle, rgba(84, 160, 255, 0.4), transparent 66%);
+  animation: orb-drift 23s ease-in-out infinite alternate-reverse;
+}
+
+.fx-orb-3 {
+  width: 32vmax;
+  height: 32vmax;
+  bottom: -12vmax;
+  left: 28%;
+  background: radial-gradient(circle, rgba(126, 224, 195, 0.32), transparent 66%);
+  animation: orb-drift 27s ease-in-out infinite alternate;
+}
+
+.fx-icon {
+  position: absolute;
+  color: rgba(255, 154, 98, 0.55);
+  font-size: clamp(26px, 4vw, 62px);
+  opacity: 0.6;
+  filter: drop-shadow(0 0 16px rgba(255, 122, 69, 0.3));
+  animation: icon-float 15s ease-in-out infinite;
+  will-change: transform;
+}
+
+.fx-2,
+.fx-6 {
+  color: rgba(120, 180, 255, 0.5);
+  filter: drop-shadow(0 0 16px rgba(84, 160, 255, 0.32));
+}
+
+.fx-3,
+.fx-8 {
+  color: rgba(126, 224, 195, 0.5);
+  filter: drop-shadow(0 0 16px rgba(126, 224, 195, 0.28));
+}
+
+.fx-1 { top: 15%; left: 5%; animation-duration: 16s; }
+.fx-2 { top: 26%; right: 7%; animation-duration: 19s; animation-delay: -3s; }
+.fx-3 { top: 56%; left: 9%; animation-duration: 14s; animation-delay: -6s; }
+.fx-4 { top: 70%; right: 11%; animation-duration: 21s; animation-delay: -2s; }
+.fx-5 { top: 38%; left: 47%; animation-duration: 24s; animation-delay: -9s; opacity: 0.4; }
+.fx-6 { top: 82%; left: 38%; animation-duration: 17s; animation-delay: -5s; }
+.fx-7 { top: 9%; right: 31%; animation-duration: 13s; animation-delay: -7s; }
+.fx-8 { top: 63%; right: 43%; animation-duration: 20s; animation-delay: -11s; }
+
+@keyframes icon-float {
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25%  { transform: translate3d(14px, -24px, 0) rotate(9deg); }
+  50%  { transform: translate3d(-10px, -44px, 0) rotate(-7deg); }
+  75%  { transform: translate3d(-20px, -18px, 0) rotate(5deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+@keyframes orb-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(4vmax, 3vmax, 0) scale(1.12); }
+}
+
+@keyframes grid-drift {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 54px 54px, 54px 54px; }
+}
+
+/* Glassy, transparent gaming surfaces */
+
+.header {
+  background-color: rgba(6, 10, 20, 0.62);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.game-toolbar {
+  background-color: rgba(18, 26, 43, 0.46);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.game-card {
+  background-color: rgba(18, 26, 43, 0.52);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.game-card-media {
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 122, 69, 0.14), transparent 62%),
+    rgba(13, 20, 36, 0.34);
+}
+
+.game-fav {
+  background-color: rgba(10, 15, 28, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.news-card {
+  background-color: rgba(18, 26, 43, 0.5);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.state-card {
+  background-color: rgba(18, 26, 43, 0.44);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.profile-hero {
+  background:
+    radial-gradient(700px 260px at 0% 0%, rgba(255, 122, 69, 0.16), transparent 65%),
+    rgba(18, 26, 43, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.footer {
+  background-color: rgba(6, 10, 20, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@media (max-width: 767px) {
+  body:not([data-auth-page])::before {
+    background-size: 40px 40px;
+  }
+
+  .fx-orb {
+    filter: blur(54px);
+  }
+
+  .fx-icon {
+    font-size: clamp(20px, 8vw, 34px);
+    opacity: 0.42;
+  }
+
+  .fx-5,
+  .fx-7 {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .fx-2,
+  .fx-4,
+  .fx-8 {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
