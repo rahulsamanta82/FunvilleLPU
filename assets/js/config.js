@@ -6,4 +6,4 @@
  *
  * Leave empty for local development (auto-uses http://localhost:3000 on localhost).
  */
-window.FUNVILLE_API_BASE = "https://funville-backend.onrender.com/";
+window.FUNVILLE_API_BASE = "https://funville-backend.onrender.com";
